@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Car Racing Game</title>
+
+<style>
+    body {
+        margin: 0;
+        background: #111;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        color: white;
+        font-family: Arial, sans-serif;
+    }
+
+    .container {
+        text-align: center;
+    }
+
+    canvas {
+        background: #555;
+        border: 4px solid white;
+    }
+
+    h1 {
+        margin-bottom: 10px;
+    }
+
+    p {
+        margin-top: 8px;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🚗 Car Racing Game</h1>
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    <p>⬅️ ➡️ Move | Avoid obstacles</p>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Player car
+const car = {
+    x: 180,
+    y: 480,
+    width: 40,
+    height: 70,
+    speed: 6
+};
+
+// Road
+let roadSpeed = 4;
+let score = 0;
+let gameOver = false;
+
+// Controls
+let leftPressed = false;
+let rightPressed = false;
+
+// Obstacles
+let obstacles = [];
+
+// Key events
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") leftPressed = true;
+    if (e.key === "ArrowRight") rightPressed = true;
+});
+
+document.addEventListener("keyup", e => {
+    if (e.key === "ArrowLeft") leftPressed = false;
+    if (e.key === "ArrowRight") rightPressed = false;
+});
+
+// Create obstacles
+function createObstacle() {
+    const width = 40;
+    const height = 70;
+    const x = Math.random() * (canvas.width - width);
+    obstacles.push({ x, y: -height, width, height });
+}
+
+// Draw car
+function drawCar() {
+    ctx.fillStyle = "red";
+    ctx.fillRect(car.x, car.y, car.width, car.height);
+}
+
+// Draw obstacles
+function drawObstacles() {
+    ctx.fillStyle = "black";
+    obstacles.forEach(obs => {
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+    });
+}
+
+// Update obstacles
+function updateObstacles() {
+    obstacles.forEach(obs => obs.y += roadSpeed);
+
+    obstacles = obstacles.filter(obs => obs.y < canvas.height);
+
+    if (Math.random() < 0.02) {
+        createObstacle();
+    }
+}
+
+// Collision detection
+function checkCollision() {
+    for (let obs of obstacles) {
+        if (
+            car.x < obs.x + obs.width &&
+            car.x + car.width > obs.x &&
+            car.y < obs.y + obs.height &&
+            car.y + car.height > obs.y
+        ) {
+            gameOver = true;
+        }
+    }
+}
+
+// Draw road lines
+let lineY = 0;
+function drawRoad() {
+    ctx.fillStyle = "white";
+    for (let i = 0; i < 10; i++) {
+        ctx.fillRect(195, lineY + i * 80, 10, 40);
+    }
+    lineY += roadSpeed;
+    if (lineY > 80) lineY = 0;
+}
+
+// Score
+function drawScore() {
+    ctx.fillStyle = "white";
+    ctx.font = "18px Arial";
+    ctx.fillText("Score: " + score, 10, 25);
+}
+
+// Game loop
+function gameLoop() {
+    if (gameOver) {
+        ctx.fillStyle = "white";
+        ctx.font = "30px Arial";
+        ctx.fillText("GAME OVER", 95, 300);
+        ctx.font = "18px Arial";
+        ctx.fillText("Refresh to Restart", 120, 340);
+        return;
+    }
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    drawRoad();
+    drawCar();
+    drawObstacles();
+    drawScore();
+
+    // Move car
+    if (leftPressed && car.x > 0) car.x -= car.speed;
+    if (rightPressed && car.x < canvas.width - car.width) car.x += car.speed;
+
+    updateObstacles();
+    checkCollision();
+
+    score++;
+    if (score % 500 === 0) roadSpeed += 0.5; // speed increase
+
+    requestAnimationFrame(gameLoop);
+}
+
+// Start game
+gameLoop();
+</script>
+
+</body>
+</html>
